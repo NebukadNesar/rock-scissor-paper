@@ -1,65 +1,91 @@
 package org.game;
 
-import org.junit.jupiter.api.Assertions;
+import org.game.inputhandlers.InputHandler;
+import org.game.inputhandlers.InteractiveInputHandler;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.io.StringReader;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.game.inputhandlers.InterActiveInputHandler;
-import org.game.inputhandlers.InputHandler;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class TestInputHandler {
+class TestInputHandler {
 
-	/**
-	 * Input handler (GameConsoleInputHandler) will request user to enter correct input or input in range of game configurations
-	 * in this test case the all input are incorrect and cannot be parsed to a valid number, until the last input "5"
-	 */
-	@Test
-	public void test_InputHandlerReadNumberOfGame() {
-		int validInputForNumberOfGames = 5;
-		String[] userInputs = { "-1", "t e s t", "ROCK", "SCISSOR", "PAper", "0", String.valueOf(validInputForNumberOfGames) };
-		AtomicInteger inputIndex = new AtomicInteger(0);
+    @Test
+    void retriesUntilValidNumberOfGamesIsEntered() {
+        int validNumberOfGames = 5;
+        String[] userInputs = {
+                "-1",
+                "t e s t",
+                "ROCK",
+                "SCISSOR",
+                "PAper",
+                "0",
+                String.valueOf(validNumberOfGames)
+        };
 
-		BufferedReader userInputReader = new BufferedReader(new InputStreamReader(System.in)) {
-			@Override
-			public String readLine() {
-				return userInputs[inputIndex.getAndIncrement()];
-			}
-		};
-		InputHandler inputHandler = new InterActiveInputHandler(userInputReader);
-		int selectedNumberOfGames = inputHandler.readNumberOfGame();
+        InputHandler inputHandler = createInputHandlerWithScriptedLines(userInputs);
+        int selectedNumberOfGames = inputHandler.readNumberOfGame();
 
-		Assertions.assertEquals(validInputForNumberOfGames, selectedNumberOfGames, "Console input reader cannot handle user inputs correctly!");
-	}
+        assertEquals(
+                validNumberOfGames,
+                selectedNumberOfGames,
+                "Console input reader cannot handle user inputs correctly!"
+        );
+    }
 
-	/**
-	 * Test input handler (GameConsoleInputHandler) validate reading of Duels for round for different inputs
-	 * Test expected outcome of input vs the actual outcome of inputs populated by each input evaluation
-	 */
-	@Test
-	public void test_InputHandlerReadDuelOfRound() {
-		String[] userInputs = { "", "t e s t", "ROCK", "SCISSOR", "PAper", "0", null };
-		boolean[] expectedOutcomeOfInputs = { false, false, true, true, true, false, false };
+    @Test
+    void evaluatesDuelSelectionsAcrossValidAndInvalidInputs() {
+        String[] userInputs = { "", "t e s t", "ROCK", "SCISSOR", "PAper", "0", null };
+        boolean[] expectedOutcomes = { false, false, true, true, true, false, false };
 
-		AtomicInteger inputIndex = new AtomicInteger(0);
-		BufferedReader userInputReader = new BufferedReader(new InputStreamReader(System.in)) {
-			@Override
-			public String readLine() {
-				return userInputs[inputIndex.getAndIncrement()];
-			}
-		};
+        InputHandler inputHandler = createInputHandlerWithScriptedLines(userInputs);
+        boolean[] actualOutcomes = new boolean[userInputs.length];
 
-		InputHandler inputHandler = new InterActiveInputHandler(userInputReader);
-		int numberOfInputs4test = userInputs.length;
-		boolean[] actualOutcomeOfInputs = new boolean[numberOfInputs4test];
+        for (int i = 0; i < userInputs.length; i++) {
+            Duels duelOfRound = inputHandler.readDuelOfRound();
+            actualOutcomes[i] = duelOfRound != null;
+        }
 
-		for (int i = 0; i < numberOfInputs4test; i++) {
-			Duels duelOfRound = inputHandler.readDuelOfRound();
-			actualOutcomeOfInputs[i] = duelOfRound != null;
-		}
+        assertArrayEquals(
+                expectedOutcomes,
+                actualOutcomes,
+                "Console input reader cannot handle user inputs correctly!"
+        );
+    }
 
-		Assertions.assertArrayEquals(expectedOutcomeOfInputs, actualOutcomeOfInputs, "Console input reader cannot handle user inputs correctly!");
-	}
+    private static InputHandler createInputHandlerWithScriptedLines(String[] lines) {
+        AtomicInteger index = new AtomicInteger(0);
+        BufferedReader reader = new BufferedReader(new StringReader("")) {
+            @Override
+            public String readLine() {
+                int current = index.getAndIncrement();
+                if (current >= lines.length) {
+                    throw new IllegalStateException("No more scripted lines available (index " + current + ")");
+                }
+                return lines[current];
+            }
+        };
+
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        GameOutput silentOutput = new ConsoleGameOutput() {
+            private final PrintStream out = new PrintStream(buffer);
+
+            @Override
+            public void printLine(String message) {
+                out.println(message);
+            }
+
+            @Override
+            public void printPrompt(String message) {
+                out.print(message);
+            }
+        };
+
+        return new InteractiveInputHandler(reader, silentOutput);
+    }
 }

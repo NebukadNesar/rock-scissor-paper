@@ -1,31 +1,34 @@
 package org.game;
 
-import static org.game.GameLogger.printNewLine;
-
-import org.game.inputhandlers.InputHandlerFactory;
-import org.game.players.Participant;
 import org.game.players.Player;
 import org.game.players.PlayerFactory;
 
+import java.util.Objects;
+
 /**
- * Rock Scissor Paper Game,
- * <p>
- * Initialize resources and starts to GameEngine.
+ * Entry point that initializes game resources, creates players, and runs {@link GameEngine}.
  */
 public class RockScissorPaperGame {
 
-	public static void main(String[] args) {
-		RockScissorPaperGame game = new RockScissorPaperGame();
-		game.startGame();
-	}
+    private final GameOutput output;
 
-	private void startGame() {
-		printNewLine(GameResources.GAME_BANNER);
-		printNewLine(GameResources.GAME_RULES);
-		Player humanPlayer = PlayerFactory.creatHumanPlayer();
-		Player computerPlayer = PlayerFactory.creatComputerPlayer();
-		GameEngine engine = new GameEngine(humanPlayer, computerPlayer);
-		engine.playGame();
-	}
+    public RockScissorPaperGame(GameOutput output) {
+        this.output = Objects.requireNonNull(output, "output must not be null");
+    }
 
+    public static void main(String[] args) {
+        RockScissorPaperGame game = new RockScissorPaperGame(new ConsoleGameOutput());
+        game.startGame();
+    }
+
+    public void startGame() {
+        output.printLine(GameResources.GAME_BANNER);
+        output.printLine(GameResources.getGameRules());
+
+        Player humanPlayer = PlayerFactory.createHumanPlayer();
+        Player computerPlayer = PlayerFactory.createComputerPlayer();
+
+        GameEngine engine = new GameEngine(humanPlayer, computerPlayer, output);
+        engine.playGame();
+    }
 }

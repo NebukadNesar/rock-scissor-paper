@@ -1,28 +1,36 @@
 package org.game;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 public class WinningCombination {
 
-	private static final Map<Duels, Set<Duels>> winningCombinations = Map.of(
-			Duels.Rock, Set.of(Duels.Scissor),
-			Duels.Scissor, Set.of(Duels.Paper),
-			Duels.Paper, Set.of(Duels.Rock));
+    private static final Map<Duels, Set<Duels>> WINNING_COMBINATIONS = Map.of(
+            Duels.ROCK, Set.of(Duels.SCISSOR),
+            Duels.SCISSOR, Set.of(Duels.PAPER),
+            Duels.PAPER, Set.of(Duels.ROCK)
+    );
 
-	/**
-	 * Checks if player1's duel beats player2's duel.
-	 */
-	public static int evaluateRound(Duels player1Duel, Duels player2Duel) {
-		if (player1Duel == player2Duel) {
-			return 0; // Tie
-		}
+    private WinningCombination() {
+    }
 
-		// Check if player1's duel beats player2's duel
-		if (winningCombinations.get(player1Duel).contains(player2Duel)) {
-			return 1; // Player 1 wins
-		}
+    /**
+     * Evaluates a round between player1 and player2.
+     */
+    public static RoundOutcome evaluateRound(Duels player1Duel, Duels player2Duel) {
+        Objects.requireNonNull(player1Duel, "player1Duel must not be null");
+        Objects.requireNonNull(player2Duel, "player2Duel must not be null");
 
-		return -1; // Player 2 wins
-	}
+        if (player1Duel == player2Duel) {
+            return RoundOutcome.TIE;
+        }
+
+        Set<Duels> defeatedByPlayer1 = WINNING_COMBINATIONS.get(player1Duel);
+        if (defeatedByPlayer1 != null && defeatedByPlayer1.contains(player2Duel)) {
+            return RoundOutcome.PLAYER1_WIN;
+        }
+
+        return RoundOutcome.PLAYER2_WIN;
+    }
 }

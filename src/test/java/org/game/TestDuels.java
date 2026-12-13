@@ -1,50 +1,53 @@
 package org.game;
 
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-public class TestDuels {
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-	/**
-	 * With this test a newly added Duel or removed Duel can be detected. As well as
-	 * expected duels IDs can be verified.
-	 */
-	@Test
-	public void test_DuelsFindById() {
-		int[] randomDuelsIds = { 1, 2, 1, 1, 1, 1, 1 };
-		boolean[] expectedOutComeOfResult = { true, true, true, true, true, true, true };
+class TestDuels {
 
-		int testInputCount = randomDuelsIds.length;
-		boolean[] actualOutComeOfResult = new boolean[testInputCount];
+    @Test
+    void resolvesDuelsByOrdinalWithinBounds() {
+        Duels[] values = Duels.values();
+        assertEquals(3, values.length, "Expected exactly 3 duels");
 
-		for (int i = 0; i < testInputCount; i++) {
-			Duels randomlySelectedDuel = Duels.values()[randomDuelsIds[i]];
-			actualOutComeOfResult[i] = randomlySelectedDuel != null;
-		}
+        int[] ordinals = { 0, 1, 2, 1, 2 };
+        boolean[] expectedResults = { true, true, true, true, true };
+        boolean[] actualResults = new boolean[ordinals.length];
 
-		Assertions.assertArrayEquals(expectedOutComeOfResult, actualOutComeOfResult,
-				"Actual outcome and expected outcome does not match of Duels selection by id");
-	}
+        for (int i = 0; i < ordinals.length; i++) {
+            actualResults[i] = values[ordinals[i]] != null;
+        }
 
-	/**
-	 * Validates Duels internal method findDuelByName method correctly working or not
-	 */
-	@Test
-	public void test_DuelsFindByName() {
-		String[] randomDuelsIds = { "Rock", "Scissor", "P a p e r", "Paper", "-1", null, "" };
-		boolean[] expectedOutComeOfResult = { true, true, false, true, false, false, false };
+        assertArrayEquals(expectedResults, actualResults,
+                "Actual outcome and expected outcome do not match for Duels lookup by ordinal");
+    }
 
-		int testInputCount = randomDuelsIds.length;
-		boolean[] actualOutComeOfResult = new boolean[testInputCount];
+    @Test
+    void throwsWhenOrdinalIsOutOfBounds() {
+        Duels[] values = Duels.values();
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> {
+            Duels ignored = values[-1];
+        });
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> {
+            Duels ignored = values[values.length];
+        });
+    }
 
-		for (int i = 0; i < testInputCount; i++) {
-			String randomlySelectedDuelName = randomDuelsIds[i];
-			randomlySelectedDuelName = randomlySelectedDuelName == null ? "" : randomlySelectedDuelName.toLowerCase().trim();
-			Duels randomlySelectedDuel = Duels.findDuelByName(randomlySelectedDuelName);
-			actualOutComeOfResult[i] = randomlySelectedDuel != null;
-		}
+    @Test
+    void resolvesDuelsByNameIgnoringCaseAndWhitespace() {
+        String[] candidateNames = { "Rock", "Scissor", "P a p e r", "Paper", "  ROCK  ", "-1", null, "" };
+        boolean[] expectedOutcomes = { true, true, false, true, true, false, false, false };
+        boolean[] actualOutcomes = new boolean[candidateNames.length];
 
-		Assertions.assertArrayEquals(expectedOutComeOfResult, actualOutComeOfResult,
-				"Actual outcome and expected outcome does not match of Duels selection by name");
-	}
+        for (int i = 0; i < candidateNames.length; i++) {
+            Duels resolved = Duels.findDuelByName(candidateNames[i]);
+            actualOutcomes[i] = resolved != null;
+        }
+
+        assertArrayEquals(expectedOutcomes, actualOutcomes,
+                "Actual outcome and expected outcome do not match for Duels lookup by name");
+    }
 }

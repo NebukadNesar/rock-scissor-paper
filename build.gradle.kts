@@ -9,7 +9,7 @@ repositories {
     mavenCentral()
 }
 
-java.toolchain.languageVersion.set(JavaLanguageVersion.of(23))
+java.toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 
 tasks.jar {
     manifest {

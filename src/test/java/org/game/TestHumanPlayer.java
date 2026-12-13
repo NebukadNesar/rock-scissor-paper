@@ -1,84 +1,72 @@
 package org.game;
 
-import org.game.inputhandlers.InputHandlerFactory;
+import org.game.inputhandlers.InputHandler;
 import org.game.players.Participant;
 import org.game.players.Player;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.game.inputhandlers.InterActiveInputHandler;
-import org.game.inputhandlers.InputHandler;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class TestHumanPlayer {
+class TestHumanPlayer {
 
-	/**
-	 * validates the human player number of game selections
-	 */
-	@Test
-	public void test_HumanPlayerGameSelection() {
-		int numberOfGame = 1;
-		BufferedReader userInputReader = new BufferedReader(new InputStreamReader(System.in));
-		InputHandler inputHandler = new InterActiveInputHandler(userInputReader) {
-			@Override
-			public int readNumberOfGame() {
-				return numberOfGame;
-			}
+    @Test
+    void selectsConfiguredNumberOfGames() {
+        int expectedGames = 1;
+        InputHandler inputHandler = new InputHandler() {
+            @Override
+            public int readNumberOfGame() {
+                return expectedGames;
+            }
 
-			@Override
-			public Duels readDuelOfRound() {
-				return null;
-			}
-		};
+            @Override
+            public Duels readDuelOfRound() {
+                return null;
+            }
+        };
 
-		Player humanPlayer = new Participant(inputHandler);
-		int humanSelectNumberOfGame = humanPlayer.selectNumberOfGames();
-		Assertions.assertEquals(numberOfGame, humanSelectNumberOfGame, "Human player did not select number of game correctly!");
-	}
+        Player humanPlayer = new Participant(inputHandler);
+        int actualGames = humanPlayer.selectNumberOfGames();
 
-	/**
-	 * validate human player Duels selection for different type of inputs and compare them with the expected and actual results
-	 */
-	@Test
-	public void test_HumanPlayerDuelSelection() {
-		String[] humanPlayerDuelsSelections = { "Rock", "Paper", "Paper", null, "Scissor", "Random" };
-		boolean[] expectedOutComeOfInputs = { true, true, true, false, true, false };
+        assertEquals(expectedGames, actualGames, "Human player did not select number of game correctly!");
+    }
 
-		int numberOfDuels = humanPlayerDuelsSelections.length;
-		Player humanPlayer = getHumanPlayer(humanPlayerDuelsSelections);
-		boolean[] actualOutComeOfInputs = new boolean[numberOfDuels];
+    @Test
+    void evaluatesValidAndInvalidDuelSelections() {
+        String[] duelSelections = { "Rock", "Paper", "Paper", null, "Scissor", "Random" };
+        boolean[] expectedOutcomes = { true, true, true, false, true, false };
 
-		for (int i = 0; i < numberOfDuels; i++) {
-			Duels humanPlayerDuelsSelection = humanPlayer.selectDuel();
-			actualOutComeOfInputs[i] = humanPlayerDuelsSelection != null;
-		}
+        Player humanPlayer = createScriptedHumanPlayer(duelSelections);
+        boolean[] actualOutcomes = new boolean[duelSelections.length];
 
-		Assertions.assertArrayEquals(expectedOutComeOfInputs, actualOutComeOfInputs, "Human player selection is not evaluated correctly!");
-	}
+        for (int i = 0; i < duelSelections.length; i++) {
+            Duels selection = humanPlayer.selectDuel();
+            actualOutcomes[i] = selection != null;
+        }
 
-	private static Player getHumanPlayer(String[] humanPLayerDuelsSelections) {
-		AtomicInteger playerInputIndex = new AtomicInteger(0);
-		BufferedReader userInputReader = new BufferedReader(new InputStreamReader(System.in));
-		InputHandler inputHandler = new InterActiveInputHandler(userInputReader) {
-			@Override
-			public int readNumberOfGame() {
-				return humanPLayerDuelsSelections.length;
-			}
+        assertArrayEquals(expectedOutcomes, actualOutcomes, "Human player selection is not evaluated correctly!");
+    }
 
-			@Override
-			public Duels readDuelOfRound() {
-				String selection = humanPLayerDuelsSelections[playerInputIndex.getAndIncrement()];
-				try {
-					return Duels.valueOf(selection);
-				} catch (Exception e) {
-					return null;
-				}
-			}
-		};
+    private static Player createScriptedHumanPlayer(String[] duelSelections) {
+        AtomicInteger inputIndex = new AtomicInteger(0);
+        InputHandler inputHandler = new InputHandler() {
+            @Override
+            public int readNumberOfGame() {
+                return duelSelections.length;
+            }
 
-		return new Participant(inputHandler);
-	}
+            @Override
+            public Duels readDuelOfRound() {
+                int current = inputIndex.getAndIncrement();
+                if (current >= duelSelections.length) {
+                    throw new IllegalStateException("No more duel selections configured (index " + current + ")");
+                }
+                return Duels.findDuelByName(duelSelections[current]);
+            }
+        };
+
+        return new Participant(inputHandler);
+    }
 }

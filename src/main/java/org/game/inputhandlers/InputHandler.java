@@ -3,21 +3,17 @@ package org.game.inputhandlers;
 import org.game.Duels;
 
 /**
- * This class is responsible for getting the input values from different sources.
- * From buffered input reader, from files or any other sources with different implementations
+ * Reads game configuration and round choices from an input source.
  */
 public interface InputHandler {
-	/**
-	 * Get the Selected number of games to play
-	 *
-	 * @return int
-	 */
-	int readNumberOfGame();
 
-	/**
-	 * Get Selected Duel for the current round
-	 *
-	 * @return String
-	 */
-	Duels readDuelOfRound();
+    /**
+     * Reads the number of games/rounds to play.
+     */
+    int readNumberOfGame();
+
+    /**
+     * Reads the duel selection for the current round, or {@code null} if invalid/unavailable.
+     */
+    Duels readDuelOfRound();
 }
